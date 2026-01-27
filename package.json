@@ -1,6 +1,7 @@
 {
   "name": "stormee-websocket",
   "version": "1.0.3",
+  "type": "module",
   "description": "Framework-agnostic WebSocket library for real-time audio streaming with MessagePack and Opus encoding",
   "main": "dist/core/index.js",
   "module": "dist/core/index.esm.js",
@@ -34,10 +35,14 @@
   ],
   "scripts": {
     "clean": "rm -rf dist",
-    "build": "npm run clean && npm run build:core && npm run build:react && npm run build:vscode",
+    "build": "npm run clean && npm run build:core && npm run build:core:dts && npm run build:react && npm run build:react:dts && npm run build:vscode && npm run build:vscode:dts && npm run clean:types",
     "build:core": "rollup -c rollup.config.js --environment TARGET:core",
+    "build:core:dts": "rollup -c rollup.config.js --environment TARGET:core-dts",
     "build:react": "rollup -c rollup.config.js --environment TARGET:react",
+    "build:react:dts": "rollup -c rollup.config.js --environment TARGET:react-dts",
     "build:vscode": "rollup -c rollup.config.js --environment TARGET:vscode",
+    "build:vscode:dts": "rollup -c rollup.config.js --environment TARGET:vscode-dts",
+    "clean:types": "rm -rf dist/*/types",
     "watch": "rollup -c rollup.config.js -w",
     "pack:local": "npm run build && npm pack",
     "prepublishOnly": "npm run build"
