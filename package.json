@@ -55,6 +55,9 @@
     "react",
     "vscode"
   ],
+    "publishConfig": {
+    "access": "public"
+  },
   "author": "Techolution",
   "license": "MIT",
   "peerDependencies": {
