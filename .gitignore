@@ -1,0 +1,12 @@
+.appmodconfig
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+.env
+.env.local
+.idea/
+.vscode/
+*.swp
+*.swo

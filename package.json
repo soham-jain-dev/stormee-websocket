@@ -1,0 +1,89 @@
+{
+  "name": "@stormee-websocket/library",
+  "version": "1.0.0",
+  "description": "Framework-agnostic WebSocket library for real-time audio streaming with MessagePack and Opus encoding",
+  "main": "dist/core/index.js",
+  "module": "dist/core/index.esm.js",
+  "types": "dist/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.esm.js",
+      "require": "./dist/core/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.esm.js",
+      "require": "./dist/core/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.esm.js",
+      "require": "./dist/react/index.js"
+    },
+    "./vscode": {
+      "types": "./dist/vscode/index.d.ts",
+      "import": "./dist/vscode/index.esm.js",
+      "require": "./dist/vscode/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "npm run clean && npm run build:core && npm run build:react && npm run build:vscode",
+    "build:core": "rollup -c rollup.config.js --environment TARGET:core",
+    "build:react": "rollup -c rollup.config.js --environment TARGET:react",
+    "build:vscode": "rollup -c rollup.config.js --environment TARGET:vscode",
+    "watch": "rollup -c rollup.config.js -w",
+    "pack:local": "npm run build && npm pack",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "websocket",
+    "audio",
+    "streaming",
+    "opus",
+    "messagepack",
+    "real-time",
+    "stormee",
+    "tts",
+    "voice",
+    "react",
+    "vscode"
+  ],
+  "author": "Techolution",
+  "license": "MIT",
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@msgpack/msgpack": "^3.1.3",
+    "eventemitter3": "^5.0.1",
+    "opus-decoder": "^0.7.11"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.7",
+    "@rollup/plugin-node-resolve": "^15.2.3",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.48",
+    "rollup": "^4.9.6",
+    "rollup-plugin-dts": "^6.1.0",
+    "rollup-plugin-peer-deps-external": "^2.2.4",
+    "tslib": "^2.6.2",
+    "typescript": "^5.3.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Techolution/creative-workspace-frontend"
+  }
+}

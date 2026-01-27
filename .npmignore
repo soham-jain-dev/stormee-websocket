@@ -1,0 +1,13 @@
+src/
+node_modules/
+*.log
+*.tgz
+.git
+.DS_Store
+rollup.config.js
+tsconfig.json
+.vscode/
+.idea/
+coverage/
+*.test.ts
+*.spec.ts
