@@ -1,6 +1,6 @@
 {
   "name": "@stormee-websocket/library",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Framework-agnostic WebSocket library for real-time audio streaming with MessagePack and Opus encoding",
   "main": "dist/core/index.js",
   "module": "dist/core/index.esm.js",
@@ -55,7 +55,7 @@
     "react",
     "vscode"
   ],
-    "publishConfig": {
+  "publishConfig": {
     "access": "public"
   },
   "author": "Techolution",
