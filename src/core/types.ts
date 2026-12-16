@@ -113,6 +113,9 @@ export interface WebSocketConfig {
   
   /** Protocols */
   protocols?: string | string[];
+
+  /** Resolve protocols before each connection attempt, including automatic reconnects. */
+  getProtocols?: (sessionId: string | null, signal: AbortSignal) => Promise<string[]>;
 }
 
 /**

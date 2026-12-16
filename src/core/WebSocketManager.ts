@@ -28,7 +28,8 @@ export class WebSocketManager {
   private ws: WebSocket | null = null; // Active WebSocket connection
   
   // Configuration
-  private config: Omit<Required<WebSocketConfig>, 'protocols'> & { protocols?: string | string[] }; // WebSocket configuration
+  private config: Required<Omit<WebSocketConfig, 'protocols' | 'getProtocols'>> &
+    Pick<WebSocketConfig, 'protocols' | 'getProtocols'>;
   private eventHandlers: WebSocketEventHandlers; // User-provided callback functions
   
   // State management
@@ -48,6 +49,7 @@ export class WebSocketManager {
   // Connection control
   private isManualClose = false; // Whether disconnect was user-initiated (prevents auto-reconnect)
   private sessionId: string | null = null; // Session UUID appended to WebSocket URL
+  private connectionAttempt?: { controller: AbortController; pending: Promise<void> };
   
   constructor(config: WebSocketConfig, eventHandlers: WebSocketEventHandlers = {}) {
     this.config = {
@@ -59,6 +61,7 @@ export class WebSocketManager {
       heartbeatInterval: config.heartbeatInterval ?? 30000,
       headers: config.headers ?? {},
       protocols: config.protocols,
+      getProtocols: config.getProtocols,
     };
     this.eventHandlers = eventHandlers;
   }
@@ -69,6 +72,26 @@ export class WebSocketManager {
    *                    Used to maintain session across page refreshes or reconnections
    */
   async connect(sessionId?: string): Promise<void> {
+    if (!this.config.getProtocols) {
+      return this.openConnection(sessionId);
+    }
+
+    if (!this.connectionAttempt) {
+      const controller = new AbortController();
+      const pending = Promise.resolve()
+        .then(() => this.openConnection(sessionId, controller.signal))
+        .finally(() => {
+          if (this.connectionAttempt?.controller === controller) {
+            this.connectionAttempt = undefined;
+          }
+        });
+      this.connectionAttempt = { controller, pending };
+    }
+    return this.connectionAttempt.pending;
+  }
+
+  private async openConnection(sessionId?: string, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
     if (this.ws && (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN)) {
       console.warn('[WebSocketManager] WebSocket already connected or connecting');
       return;
@@ -84,11 +107,29 @@ export class WebSocketManager {
     
     // Build WebSocket URL with session ID if provided (e.g., ws://server/ws/uuid-here)
     const wsUrl = this.sessionId ? `${this.config.url}/${this.sessionId}` : this.config.url;
+    let protocols = this.config.protocols;
+    if (this.config.getProtocols && signal) {
+      try {
+        protocols = await this.config.getProtocols(this.sessionId, signal);
+        signal.throwIfAborted();
+      } catch (error) {
+        if (!signal.aborted) {
+          this.handleError(error as Error);
+          if (!this.isManualClose && this.config.autoReconnect && this.reconnectAttempts > 0) {
+            this.scheduleReconnect();
+          }
+        }
+        throw error;
+      }
+    }
     
     return new Promise((resolve, reject) => {
+      const abort = () => reject(signal?.reason);
+      const clearAbort = () => signal?.removeEventListener('abort', abort);
+      signal?.addEventListener('abort', abort, { once: true });
       try {
         // Create WebSocket connection
-        this.ws = new WebSocket(wsUrl, this.config.protocols);
+        this.ws = new WebSocket(wsUrl, protocols);
         
         // Set binary type for MessagePack (ArrayBuffer for efficient binary handling)
         this.ws.binaryType = 'arraybuffer';
@@ -96,6 +137,7 @@ export class WebSocketManager {
         // Connection timeout - reject promise if connection takes too long
         this.connectionTimer = setTimeout(() => {
           if (this.ws?.readyState === WebSocket.CONNECTING) {
+            clearAbort();
             this.ws?.close();
             this.handleError(new Error('Connection timeout'));
             reject(new Error('Connection timeout'));
@@ -104,6 +146,7 @@ export class WebSocketManager {
         
         // WebSocket event handlers
         this.ws.onopen = () => {
+          clearAbort();
           this.clearConnectionTimer();
           
           // FIX: Only reset retry count if MongoDB ID was received (indicates successful server processing)
@@ -143,6 +186,10 @@ export class WebSocketManager {
         };
         
         this.ws.onclose = (event) => {
+          clearAbort();
+          if (signal) {
+            reject(new Error('WebSocket closed before connecting'));
+          }
           this.clearConnectionTimer();
           this.clearHeartbeat();
           this.clearInactivityTimer();
@@ -161,6 +208,7 @@ export class WebSocketManager {
         };
         
       } catch (error) {
+        clearAbort();
         this.clearConnectionTimer();
         this.handleError(error as Error);
         reject(error);
@@ -175,6 +223,8 @@ export class WebSocketManager {
    */
   disconnect(): void {
     this.isManualClose = true; // Prevent auto-reconnect
+    this.connectionAttempt?.controller.abort();
+    this.connectionAttempt = undefined;
     this.clearReconnectTimer();
     this.clearHeartbeat();
     this.clearInactivityTimer();

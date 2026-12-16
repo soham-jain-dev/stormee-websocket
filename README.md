@@ -235,8 +235,12 @@ interface WebSocketConfig {
   reconnectDelay?: number;         // Delay in ms (default: 500)
   connectionTimeout?: number;      // Timeout in ms (default: 10000)
   heartbeatInterval?: number;      // Heartbeat in ms (default: 30000)
+  protocols?: string | string[];
+  getProtocols?: (sessionId: string | null, signal: AbortSignal) => Promise<string[]>;
 }
 ```
+
+Use `getProtocols` when a connection needs fresh subprotocol values. It takes precedence over `protocols` and runs before the initial connection and each reconnect. Pass its signal to any pending request so a disconnect can cancel it.
 
 ### Audio Config
 
